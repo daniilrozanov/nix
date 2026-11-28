@@ -66,18 +66,17 @@
       # cadence # TODO: not in nispkgs as well as many kx.studio programs
 
       # VST
-      cardinal # TODO: not installed as app
+      cardinal
       zynaddsubfx
       helm
-      dexed # TODO: not installed as app
-      # surge-xt # broken
+      dexed
+      surge-xt
       zam-plugins
       tap-plugins
       # x42-plugins # not in aarch64-linux
       zita-at1
       sfizz-ui
 
-      # surge-xt # barely working
       # vital # unfree and not in aarch64-linux
       # odin2 # not in aarch64-linux
       lsp-plugins
@@ -97,6 +96,10 @@
       # Editors
       neovide
       emacs-pgtk
+
+      # AI
+      opencode-desktop
+      handy
 
       # WM
       hyprshot
@@ -211,6 +214,10 @@
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/nvim";
     home.file.".config/mpd".source =
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/mpd";
+
+    home.file.".vst".source = "${config.home.path}/lib/vst";
+    home.file.".lv2".source = "${config.home.path}/lib/lv2";
+    home.file.".clap".source = "${config.home.path}/lib/clap";
 
     wayland.windowManager.hyprland.systemd.enable = false;
   };

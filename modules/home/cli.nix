@@ -128,35 +128,36 @@
       kanagawa-nvim
       koda-nvim
 
-      nvim-treesitter-parsers.nix
-      nvim-treesitter-parsers.c
-      nvim-treesitter-parsers.cpp
-      nvim-treesitter-parsers.slang
-      nvim-treesitter-parsers.bash
-      nvim-treesitter-parsers.hyprlang
-      # nvim-treesitter-parsers.llvm
-      nvim-treesitter-parsers.asm
-      nvim-treesitter-parsers.lua
-      nvim-treesitter-parsers.luadoc
-      nvim-treesitter-parsers.fennel
-      nvim-treesitter-parsers.vim
-      nvim-treesitter-parsers.vimdoc
-      nvim-treesitter-parsers.diff
-      nvim-treesitter-parsers.gitcommit
-      nvim-treesitter-parsers.json
-      nvim-treesitter-parsers.yaml
-      nvim-treesitter-parsers.toml
-      nvim-treesitter-parsers.xml
-      nvim-treesitter-parsers.html
-      nvim-treesitter-parsers.css
-      nvim-treesitter-parsers.markdown
-      nvim-treesitter-parsers.markdown_inline
-      nvim-treesitter-parsers.latex
-      nvim-treesitter-parsers.make
-      nvim-treesitter-parsers.cmake
-      nvim-treesitter-parsers.meson
-      nvim-treesitter-parsers.query
-      nvim-treesitter-parsers.http
+      (nvim-treesitter.withPlugins (p: [
+        p.nix
+        p.c
+        p.cpp
+        p.slang
+        p.bash
+        p.hyprlang
+        p.asm
+        p.lua
+        p.luadoc
+        p.fennel
+        p.vim
+        p.vimdoc
+        p.diff
+        p.gitcommit
+        p.json
+        p.yaml
+        p.toml
+        p.xml
+        p.html
+        p.css
+        p.markdown
+        p.markdown_inline
+        p.latex
+        p.make
+        p.cmake
+        p.meson
+        p.query
+        p.http
+      ]))
     ];
   };
 

@@ -6,6 +6,7 @@ Text {
     property color accent: "#e6edf7"
 
     signal clicked()
+    signal rightClicked()
     signal scrolled(int delta)
 
     color: accent
@@ -18,8 +19,8 @@ Text {
 
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton
-        onClicked: root.clicked()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: mouse => mouse.button === Qt.RightButton ? root.rightClicked() : root.clicked()
         onWheel: wheel => root.scrolled(wheel.angleDelta.y)
     }
 }

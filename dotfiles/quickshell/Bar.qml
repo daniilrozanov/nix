@@ -1,11 +1,14 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Wayland
+import Quickshell.Networking
+import Quickshell.Bluetooth
 
 PanelWindow {
     id: bar
@@ -22,7 +25,12 @@ PanelWindow {
     exclusiveZone: implicitHeight
     color: "#161a22"
 
+    readonly property real cm: 50
     readonly property var sink: Pipewire.defaultAudioSink
+
+    PwObjectTracker {
+        objects: [bar.sink]
+    }
     readonly property var battery: UPower.displayDevice
     readonly property var battery2: {
         const devices = UPower.devices.values;
@@ -34,7 +42,7 @@ PanelWindow {
     readonly property var mpd: {
         const players = Mpris.players.values;
         for (let i = 0; i < players.length; i++)
-            if (String(players[i].identity).indexOf("Music") >= 0)
+            if (players[i].dbusName === "org.mpris.MediaPlayer2.mpd")
                 return players[i];
         return null;
     }
@@ -61,6 +69,61 @@ PanelWindow {
         return "";
     }
 
+    property var workspaceClients: ({})
+
+    Process {
+        id: clientsProcess
+
+        command: ["hyprctl", "-j", "clients"]
+        running: true
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const byWorkspace = {};
+                for (const client of JSON.parse(this.text)) {
+                    if (!client.mapped || client.workspace.id < 0)
+                        continue;
+                    const list = byWorkspace[client.workspace.id] || (byWorkspace[client.workspace.id] = []);
+                    list.push({ appId: client.class, x: client.at[0], y: client.at[1] });
+                }
+                for (const id in byWorkspace)
+                    byWorkspace[id].sort((a, b) => a.x - b.x || a.y - b.y);
+                bar.workspaceClients = byWorkspace;
+            }
+        }
+    }
+
+    Timer {
+        id: clientsDebounce
+
+        interval: 30
+        onTriggered: clientsProcess.running = true
+    }
+
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event) {
+            clientsDebounce.restart();
+            if (event.name === "activelayout") {
+                const layout = event.parse(2)[1];
+                keymap.value = layout.indexOf("Russian") >= 0 ? "RU" : "EN";
+            }
+        }
+    }
+
+    function toplevelGroups(workspace) {
+        const groups = [];
+        for (const client of bar.workspaceClients[workspace.id] || []) {
+            const last = groups[groups.length - 1];
+            if (last && last.appId === client.appId)
+                last.count++;
+            else
+                groups.push({ appId: client.appId, count: 1 });
+        }
+        return groups;
+    }
+
     function trayIcon(src) {
         const prefix = "image://icon/";
         const s = String(src);
@@ -74,34 +137,77 @@ PanelWindow {
         return "";
     }
 
-    PollCommand {
-        id: network
-        command: [Quickshell.shellDir + "/scripts/net.sh"]
-        interval: 10000
+    function networkLabel() {
+        for (const device of Networking.devices.values) {
+            if (device.type === DeviceType.Wifi) {
+                for (const network of device.networks.values)
+                    if (network.connected)
+                        return network.name + " (" + Math.round(network.signalStrength * 100) + "%)";
+            } else if (device.connected && device.network) {
+                return device.network.name;
+            }
+        }
+        return "Disconnected";
+    }
+
+    function profileLabel(profile) {
+        if (profile === PowerProfile.PowerSaver) return "saver";
+        if (profile === PowerProfile.Balanced) return "balanced";
+        if (profile === PowerProfile.Performance) return "perf";
+        return "";
+    }
+
+    readonly property var bluetoothDevice: {
+        for (const device of Bluetooth.devices.values)
+            if (device.connected)
+                return device;
+        return null;
+    }
+
+    property string cpuValue: ""
+    property var cpuPrev: null
+
+    function updateCpu(text) {
+        const fields = text.split("\n")[0].trim().split(/\s+/).slice(1).map(Number);
+        const idle = fields[3];
+        const total = fields.slice(0, 8).reduce((sum, value) => sum + value, 0);
+        if (cpuPrev && total > cpuPrev.total)
+            cpuValue = String(Math.round(100 * (1 - (idle - cpuPrev.idle) / (total - cpuPrev.total))));
+        cpuPrev = { total: total, idle: idle };
     }
 
     PollCommand {
         id: keymap
         command: [Quickshell.shellDir + "/scripts/keymap.sh"]
-        interval: 1000
+        interval: 0
     }
 
-    PollCommand {
-        id: profile
-        command: ["powerprofilesctl", "get"]
-        interval: 5000
+    FileView {
+        id: procStat
+        path: "/proc/stat"
+        onLoaded: bar.updateCpu(procStat.text())
     }
 
-    PollCommand {
-        id: cpu
-        command: ["sh", "-c", "vmstat 1 2 | tail -1 | awk '{print 100 - $15}'"]
+    Timer {
         interval: 3000
+        running: true
+        repeat: true
+        onTriggered: procStat.reload()
     }
 
     PollCommand {
         id: backlight
         command: ["sh", "-c", "brightnessctl -m | cut -d, -f4"]
-        interval: 5000
+        interval: 0
+    }
+
+    Process {
+        command: ["udevadm", "monitor", "--kernel", "--subsystem-match=backlight"]
+        running: true
+
+        stdout: SplitParser {
+            onRead: backlight.refresh()
+        }
     }
 
     SystemClock {
@@ -111,13 +217,17 @@ PanelWindow {
 
 
     Item {
+        id: barContent
+
         anchors.fill: parent
 
         Row {
+            id: workspaceRow
+
             anchors.left: parent.left
             anchors.leftMargin: 8
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
+            spacing: 6
 
             Repeater {
                 model: bar.workspaces
@@ -128,34 +238,75 @@ PanelWindow {
                     required property var modelData
 
                     width: content.width
-                    height: content.height
+                    height: barContent.height
+
+                    Rectangle {
+                        x: 0
+                        width: workspace.width
+                        y: workspace.height / 2
+                        height: workspace.height / 2
+                        visible: workspace.modelData.focused
+
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: "transparent" }
+                            GradientStop { position: 1.0; color: "#4538bdf8" }
+                        }
+                    }
 
                     Row {
                         id: content
+                        anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             leftPadding: 6
                             text: workspace.modelData.name
-                            color: workspace.modelData.active ? "#38bdf8" : "#7d8596"
+                            color: workspace.modelData.focused ? "#38bdf8" : "#7d8596"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                         }
 
                         Repeater {
-                            model: workspace.modelData.toplevels.values
+                            model: bar.toplevelGroups(workspace.modelData)
 
-                            Image {
+                            Item {
+                                id: group
+
                                 required property var modelData
 
+                                readonly property string icon: bar.appIcon(modelData.appId, bar.appsVersion)
+                                readonly property int overhang: modelData.count > 1 ? 5 : 0
+
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 16
-                                height: 16
-                                sourceSize.width: 16
-                                sourceSize.height: 16
-                                source: bar.appIcon(modelData.wayland?.appId || String(modelData.lastIpcObject?.class ?? ""), bar.appsVersion)
-                                visible: source !== ""
+                                width: 20 + overhang
+                                height: 20
+                                visible: icon !== ""
+
+                                Image {
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 20
+                                    height: 20
+                                    sourceSize.width: 20
+                                    sourceSize.height: 20
+                                    source: group.icon
+                                }
+
+                                Text {
+                                    id: badge
+
+                                    visible: group.modelData.count > 1
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    text: group.modelData.count
+                                    color: "#e6edf7"
+                                    style: Text.Outline
+                                    styleColor: "#38bdf8"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
                             }
                         }
                     }
@@ -168,21 +319,70 @@ PanelWindow {
             }
         }
 
-        Module {
-            anchors.centerIn: parent
-            text: Hyprland.activeToplevel ? Hyprland.activeToplevel.title : ""
-            accent: "#c9d1d9"
+        Item {
+            id: titleArea
+
+            anchors.left: workspaceRow.right
+            anchors.leftMargin: bar.cm
+            anchors.right: rightRow.left
+            anchors.rightMargin: bar.cm * 1.5
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            clip: true
+
+            Module {
+                id: titleText
+
+                anchors.verticalCenter: parent.verticalCenter
+                leftPadding: 0
+                rightPadding: 0
+                text: ToplevelManager.activeToplevel ? ToplevelManager.activeToplevel.title : ""
+                accent: "#c9d1d9"
+            }
         }
 
         Row {
+            id: rightRow
+
             anchors.right: parent.right
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
 
             Module {
+                text: bar.mpd ? "\uf048" : ""
+                accent: "#c9d1d9"
+                onClicked: {
+                    if (bar.mpd && bar.mpd.canGoPrevious)
+                        bar.mpd.previous();
+                }
+            }
+
+            Module {
+                text: bar.mpd ? (bar.mpd.isPlaying ? "\uf04c" : "\uf04b") : ""
+                accent: "#c9d1d9"
+                onClicked: {
+                    if (bar.mpd && bar.mpd.canTogglePlaying)
+                        bar.mpd.togglePlaying();
+                }
+            }
+
+            Module {
+                text: bar.mpd ? "\uf051" : ""
+                accent: "#c9d1d9"
+                onClicked: {
+                    if (bar.mpd && bar.mpd.canGoNext)
+                        bar.mpd.next();
+                }
+            }
+
+            Module {
                 text: bar.mpd && bar.mpd.trackTitle ? bar.mpd.trackArtist + " - " + bar.mpd.trackTitle : "stopped"
                 accent: "#c9d1d9"
+                onClicked: {
+                    if (bar.mpd && bar.mpd.canTogglePlaying)
+                        bar.mpd.togglePlaying();
+                }
             }
 
             Row {
@@ -196,10 +396,10 @@ PanelWindow {
                         required property var modelData
 
                         source: bar.trayIcon(modelData.icon)
-                        width: 16
-                        height: 16
-                        sourceSize.width: 16
-                        sourceSize.height: 16
+                        width: 20
+                        height: 20
+                        sourceSize.width: 20
+                        sourceSize.height: 20
                         visible: source !== ""
 
                         MouseArea {
@@ -214,42 +414,62 @@ PanelWindow {
             }
 
             Module {
-                text: bar.sink && bar.sink.audio
-                    ? Math.round(bar.sink.audio.volume * 100) + "%" + (bar.sink.audio.muted ? " muted" : "")
-                    : ""
+                readonly property var audio: bar.sink ? bar.sink.audio : null
+
+                text: {
+                    if (!audio)
+                        return "";
+                    if (audio.muted)
+                        return "\uf6a9";
+                    const volume = Math.round(audio.volume * 100);
+                    const icon = volume >= 67 ? "\uf028" : volume >= 34 ? "\uf027" : "\uf026";
+                    return icon + " " + volume + "%";
+                }
                 accent: "#93c5fd"
                 onClicked: Quickshell.execDetached(["pavucontrol"])
-                onScrolled: delta => {
-                    if (bar.sink && bar.sink.audio)
-                        bar.sink.audio.volume = Math.max(0, Math.min(1, bar.sink.audio.volume + (delta > 0 ? 0.05 : -0.05)));
+                onRightClicked: if (audio) audio.muted = !audio.muted;
+                onScrolled: delta => Quickshell.execDetached(["sh", Quickshell.env("HOME") + "/.config/hypr/volume.sh", delta > 0 ? "up" : "down"])
+            }
+
+            Module {
+                readonly property var adapter: Bluetooth.defaultAdapter
+
+                text: !adapter ? "" : adapter.enabled
+                    ? "\uf293" + (bar.bluetoothDevice ? " " + bar.bluetoothDevice.name : "")
+                    : "\uf293 off"
+                accent: "#93c5fd"
+            }
+
+            Module {
+                text: bar.networkLabel()
+                accent: "#67e8f9"
+                onClicked: Quickshell.execDetached(["kitty", "-e", "nmtui"])
+            }
+
+            Module {
+                text: bar.profileLabel(PowerProfiles.profile)
+                accent: "#93c5fd"
+                onClicked: {
+                    const order = [PowerProfile.PowerSaver, PowerProfile.Balanced, PowerProfile.Performance];
+                    PowerProfiles.profile = order[(order.indexOf(PowerProfiles.profile) + 1) % order.length];
                 }
             }
 
             Module {
-                text: network.value
-                accent: "#67e8f9"
-            }
-
-            Module {
-                text: ({ "power-saver": "saver", "balanced": "balanced", "performance": "perf" })[profile.value] || profile.value
-                accent: "#93c5fd"
-                onClicked: Quickshell.execDetached([Quickshell.shellDir + "/scripts/power-next.sh"])
-            }
-
-            Module {
-                text: cpu.value ? cpu.value + "%" : ""
+                text: bar.cpuValue ? bar.cpuValue + "%" : ""
                 accent: "#93c5fd"
             }
 
             Module {
                 text: backlight.value
                 accent: "#fde68a"
+                onScrolled: delta => Quickshell.execDetached(["brightnessctl", "-e4", "-n2", "set", delta > 0 ? "5%+" : "5%-"])
             }
 
             Module {
                 text: keymap.value
                 accent: "#e6edf7"
-                onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "at-translated-set-2-keyboard", "next"])
+                onClicked: Quickshell.execDetached([Quickshell.shellDir + "/scripts/layout-next.sh"])
             }
 
             Module {

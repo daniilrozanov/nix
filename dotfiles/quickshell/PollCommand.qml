@@ -19,10 +19,14 @@ Item {
         }
     }
 
+    function refresh() {
+        proc.running = true;
+    }
+
     Timer {
         interval: root.interval
-        running: true
+        running: root.interval > 0
         repeat: true
-        onTriggered: proc.running = true
+        onTriggered: root.refresh()
     }
 }

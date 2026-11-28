@@ -108,7 +108,8 @@
       mako # or dunst
       rofi
       awww
-      waybar
+      quickshell
+      jq
       grimblast
       hyprpolkitagent # may be outdated soon
       hyprpaper
@@ -204,8 +205,8 @@
 
     home.file.".config/hypr".source =
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/hypr";
-    home.file.".config/waybar".source =
-      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/waybar";
+    home.file.".config/quickshell".source =
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/quickshell";
     home.file.".config/mako".source =
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/mako";
     home.file.".config/rofi".source =

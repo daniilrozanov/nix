@@ -4,6 +4,8 @@ require("conform").setup {
     cpp = { "clang-format" },
     c = { "clang-format" },
     nix = { "nixfmt" },
+    json = { "prettier" },
+    jsonc = { "prettier" },
   },
   format_on_save = {
     lsp_format = "fallback",

@@ -108,6 +108,15 @@ Item {
                 width: parent.width
                 height: 24
                 radius: 3
+
+                HoverHandler {
+                    onHoveredChanged: {
+                        if (hovered)
+                            NotificationService.keyboardWanted = true;
+                        else if (!reply.activeFocus)
+                            NotificationService.keyboardWanted = false;
+                    }
+                }
                 color: Theme.inputBackground
                 border.width: 1
                 border.color: Theme.panelBorder
@@ -123,7 +132,12 @@ Item {
                     selectByMouse: true
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSize
-                    onActiveFocusChanged: if (activeFocus) root.holdTimeout = true
+                    onActiveFocusChanged: {
+                        if (activeFocus)
+                            root.holdTimeout = true;
+                        else
+                            NotificationService.keyboardWanted = false;
+                    }
                     Keys.onEscapePressed: root.dismissed()
                     onAccepted: {
                         if (text !== "") {

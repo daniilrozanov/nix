@@ -90,6 +90,7 @@
     sideloadInitLua = true;
     extraPackages = with pkgs; [
       vscode-langservers-extracted
+      prettier
     ];
     plugins = with pkgs.vimPlugins; [
       nvim-autopairs
@@ -147,6 +148,7 @@
         p.diff
         p.gitcommit
         p.json
+        p.json5
         p.yaml
         p.toml
         p.xml
@@ -173,4 +175,7 @@
 
   home.file.".config/nvim".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/nvim";
+
+  home.file.".config/opencode/opencode.jsonc".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/opencode/opencode.jsonc";
 }

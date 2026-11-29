@@ -10,7 +10,7 @@ NotificationWindow {
     visible: NotificationService.popupCount > 0 && !NotificationService.historyOpen
 
     WlrLayershell.namespace: Config.notificationNamespace + "s"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: NotificationService.keyboardWanted ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     Column {
         id: stack

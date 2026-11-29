@@ -13,6 +13,7 @@ Singleton {
     property bool historyOpen: false
     property var historyScreen: null
     property int sequence: 0
+    property bool keyboardWanted: false
 
     readonly property int popupCount: server.trackedNotifications.values.length
 

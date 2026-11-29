@@ -319,20 +319,18 @@ PanelWindow {
             }
         }
 
-        Item {
+        FadeClip {
             id: titleArea
 
             anchors.left: workspaceRow.right
             anchors.leftMargin: bar.cm
             anchors.right: rightRow.left
-            anchors.rightMargin: bar.cm * 1.5
+            anchors.rightMargin: bar.cm * 0.5
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            clip: true
+            fadeWidth: bar.cm * 1.5
 
             Module {
-                id: titleText
-
                 anchors.verticalCenter: parent.verticalCenter
                 leftPadding: 0
                 rightPadding: 0
@@ -346,7 +344,8 @@ PanelWindow {
 
             anchors.right: parent.right
             anchors.rightMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
             spacing: 6
 
             Module {
@@ -386,28 +385,39 @@ PanelWindow {
             }
 
             Row {
+                height: parent.height
                 spacing: 8
-                anchors.verticalCenter: parent.verticalCenter
 
                 Repeater {
                     model: SystemTray.items.values
 
-                    Image {
+                    Item {
+                        id: trayItem
+
                         required property var modelData
 
-                        source: bar.trayIcon(modelData.icon)
-                        width: 20
-                        height: 20
-                        sourceSize.width: 20
-                        sourceSize.height: 20
-                        visible: source !== ""
+                        height: parent.height
+                        width: trayImage.width
+                        visible: trayImage.visible
+
+                        Image {
+                            id: trayImage
+
+                            anchors.verticalCenter: parent.verticalCenter
+                            source: bar.trayIcon(trayItem.modelData.icon)
+                            width: 20
+                            height: 20
+                            sourceSize.width: 20
+                            sourceSize.height: 20
+                            visible: source !== ""
+                        }
 
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: mouse => mouse.button === Qt.LeftButton
-                                ? parent.modelData.activate()
-                                : parent.modelData.secondaryActivate()
+                                ? trayItem.modelData.activate()
+                                : trayItem.modelData.secondaryActivate()
                         }
                     }
                 }
@@ -438,6 +448,7 @@ PanelWindow {
                     ? "\uf293" + (bar.bluetoothDevice ? " " + bar.bluetoothDevice.name : "")
                     : "\uf293 off"
                 accent: "#93c5fd"
+                onClicked: Quickshell.execDetached(["blueman-manager"])
             }
 
             Module {

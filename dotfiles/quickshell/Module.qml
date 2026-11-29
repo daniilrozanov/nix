@@ -9,6 +9,7 @@ Text {
     signal rightClicked()
     signal scrolled(int delta)
 
+    height: parent.height
     color: accent
     font.family: "JetBrainsMono Nerd Font"
     font.pixelSize: 12

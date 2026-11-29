@@ -88,6 +88,9 @@
   programs.neovim = {
     enable = true;
     sideloadInitLua = true;
+    extraPackages = with pkgs; [
+      vscode-langservers-extracted
+    ];
     plugins = with pkgs.vimPlugins; [
       nvim-autopairs
       nvim-bqf

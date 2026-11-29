@@ -1,8 +1,20 @@
 singleton NotificationService 1.0 NotificationService.qml
+singleton Theme 1.0 Theme.qml
+singleton Config 1.0 Config.qml
+singleton Icons 1.0 Icons.qml
+singleton HyprService 1.0 HyprService.qml
+singleton AudioService 1.0 AudioService.qml
+singleton MediaService 1.0 MediaService.qml
+singleton SystemService 1.0 SystemService.qml
+AppText 1.0 AppText.qml
+TextButton 1.0 TextButton.qml
+Panel 1.0 Panel.qml
+NotificationWindow 1.0 NotificationWindow.qml
+CommandOutput 1.0 CommandOutput.qml
+Tray 1.0 Tray.qml
 Bar 1.0 Bar.qml
 FadeClip 1.0 FadeClip.qml
 Module 1.0 Module.qml
 NotificationCard 1.0 NotificationCard.qml
 NotificationHistory 1.0 NotificationHistory.qml
 NotificationPopups 1.0 NotificationPopups.qml
-PollCommand 1.0 PollCommand.qml

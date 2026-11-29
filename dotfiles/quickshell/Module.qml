@@ -1,20 +1,18 @@
 import QtQuick
 
-Text {
+AppText {
     id: root
 
-    property color accent: "#e6edf7"
+    property color accent: Theme.text
 
     signal clicked()
     signal rightClicked()
     signal scrolled(int delta)
 
-    height: parent.height
+    height: Theme.barHeight
     color: accent
-    font.family: "JetBrainsMono Nerd Font"
-    font.pixelSize: 12
-    leftPadding: 6
-    rightPadding: 6
+    leftPadding: Theme.modulePadding
+    rightPadding: Theme.modulePadding
     verticalAlignment: Text.AlignVCenter
     visible: text !== ""
 

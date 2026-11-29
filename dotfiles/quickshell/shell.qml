@@ -1,11 +1,9 @@
+//@ pragma UseQApplication
+
 import Quickshell
-import Quickshell.Services.Pipewire
 
 ShellRoot {
-    PwObjectTracker {
-        objects: [Pipewire.defaultAudioSink]
-    }
-
+    // Services are reloadable singletons; each screen only owns its bar UI.
     Variants {
         model: Quickshell.screens
 

@@ -236,11 +236,14 @@ hl.bind(
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
 
--- Requires playerctl
-hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+-- Follow the bar's selected player, with playerctl as a fallback without Quickshell.
+local mediaCommand = 'sh "$HOME/.config/hypr/media.sh" '
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd(mediaCommand .. "next"), { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd(mediaCommand .. "play-pause"), { locked = true })
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd(mediaCommand .. "play-pause"), { locked = true })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd(mediaCommand .. "previous"), { locked = true })
+hl.bind("SHIFT + XF86AudioNext", hl.dsp.exec_cmd(mediaCommand .. "next-player"), { locked = true })
+hl.bind("SHIFT + XF86AudioPrev", hl.dsp.exec_cmd(mediaCommand .. "previous-player"), { locked = true })
 
 hl.bind("Print", hl.dsp.exec_cmd(screenshotWindow))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd(screenshotRegion))
@@ -272,6 +275,7 @@ hl.animation({ leaf = "global", enabled = true, speed = 3, bezier = "default" })
 -- hl.animation({ leaf = "zoomFactor", enabled = true, speed = 7, bezier = "quick" })
 
 hl.layer_rule({
-  match = { namespace = "quickshell:notification" },
+  -- Full regex match, not a prefix; shared with quickshell/Config.qml.
+  match = { namespace = "quickshell:notification(s|-history)" },
   blur = true,
 })

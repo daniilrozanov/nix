@@ -1,101 +1,65 @@
 import QtQuick
-import Quickshell
 import Quickshell.Wayland
 
-PanelWindow {
+NotificationWindow {
     id: history
 
-    screen: NotificationService.historyScreen ?? Quickshell.screens[0]
+    screen: NotificationService.historyScreen ?? HyprService.focusedScreen
     visible: NotificationService.historyOpen
 
-    anchors {
-        top: true
-        right: true
-    }
-    margins {
-        top: NotificationService.popupTopOffset
-        right: NotificationService.popupGap
-    }
-    implicitWidth: NotificationService.popupWidth
     implicitHeight: panel.implicitHeight
-    color: "transparent"
-    exclusiveZone: 0
 
-    WlrLayershell.namespace: "quickshell:notification-history"
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: Config.notificationNamespace + "-history"
 
     Column {
         id: panel
 
         width: parent.width
-        spacing: NotificationService.popupGap
+        spacing: Theme.popupGap
 
-        Rectangle {
+        Panel {
             width: parent.width
             height: 28
-            radius: 10
-            color: "#B0434343"
-            border.width: 2
-            border.color: "#888888"
 
-            Text {
+            AppText {
                 anchors.left: parent.left
-                anchors.leftMargin: 8
+                anchors.leftMargin: Theme.spacing
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Уведомления"
-                color: "#e6edf7"
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 12
                 font.bold: true
             }
 
             Row {
                 anchors.right: parent.right
-                anchors.rightMargin: 8
+                anchors.rightMargin: Theme.spacing
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 12
+                spacing: Theme.actionSpacing
 
-                Text {
-                    text: "\uf1f8 очистить"
-                    color: "#93c5fd"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: NotificationService.clearHistory()
-                    }
+                TextButton {
+                    text: Icons.clear + " очистить"
+                    onClicked: NotificationService.clearHistory()
                 }
 
-                Text {
-                    text: "\uf00d"
-                    color: "#93c5fd"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: NotificationService.historyOpen = false
-                    }
+                TextButton {
+                    text: Icons.close
+                    onClicked: NotificationService.historyOpen = false
                 }
             }
         }
 
-        Text {
+        AppText {
             visible: NotificationService.history.length === 0
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: "Нет уведомлений"
-            color: "#9ca3af"
-            font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 12
+            color: Theme.mutedText
         }
 
         ListView {
             width: parent.width
-            height: Math.min(contentHeight, NotificationService.historyMaxHeight)
+            height: Math.min(contentHeight, Theme.historyMaxHeight)
             clip: true
-            spacing: NotificationService.popupGap
+            spacing: Theme.popupGap
             model: NotificationService.history
 
             delegate: NotificationCard {

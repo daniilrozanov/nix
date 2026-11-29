@@ -4,18 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 
-QtObject {
+Singleton {
     id: root
-
-    readonly property int popupWidth: 300
-    readonly property int popupLimit: 4
-    readonly property int popupGap: 8
-    readonly property int popupTopOffset: 38
-    readonly property int historyLimit: 10
-    readonly property int historyMaxHeight: 600
-    readonly property int defaultTimeout: 5000
-    readonly property int criticalTimeout: 15000
-    readonly property int replyTimeout: 10000
 
     property bool dnd: false
     property int unread: 0
@@ -43,11 +33,13 @@ QtObject {
             n.tracked = true;
         if (!root.historyOpen)
             root.unread++;
-        root.history = [root.snapshot(n)].concat(root.history).slice(0, root.historyLimit);
+        root.history = [root.snapshot(n)].concat(root.history).slice(0, Config.historyLimit);
     }
 
     function snapshot(n) {
         root.sequence++;
+        // History is an immutable snapshot, not a live notification. Actions
+        // and replies may no longer be valid after the popup is dismissed.
         return {
             key: root.sequence,
             summary: n.summary,
@@ -64,25 +56,12 @@ QtObject {
 
     function timeoutFor(n) {
         if (n.hasInlineReply)
-            return root.replyTimeout;
+            return Config.replyNotificationTimeout;
         if (n.expireTimeout > 0)
             return n.expireTimeout * 1000;
         if (n.expireTimeout === 0)
             return 0;
-        return n.urgency === NotificationUrgency.Critical ? root.criticalTimeout : root.defaultTimeout;
-    }
-
-    function fileUrl(path) {
-        return path.startsWith("/") ? "file://" + path : path;
-    }
-
-    function iconFor(n) {
-        if (n.image)
-            return root.fileUrl(n.image);
-        if (n.appIcon)
-            return n.appIcon.startsWith("/") ? root.fileUrl(n.appIcon) : Quickshell.iconPath(n.appIcon, true);
-        const entry = n.desktopEntry ? DesktopEntries.heuristicLookup(n.desktopEntry) : null;
-        return entry && entry.icon ? Quickshell.iconPath(entry.icon, true) : "";
+        return n.urgency === NotificationUrgency.Critical ? Config.criticalNotificationTimeout : Config.defaultNotificationTimeout;
     }
 
     function defaultAction(n) {
@@ -131,7 +110,7 @@ QtObject {
     }
 
     function toggleHistory(screen) {
-        const sameScreen = root.historyScreen && root.historyScreen.name === screen.name;
+        const sameScreen = root.historyScreen === screen;
         if (root.historyOpen && sameScreen) {
             root.historyOpen = false;
             return;

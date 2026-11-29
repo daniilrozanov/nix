@@ -1,44 +1,22 @@
 import QtQuick
-import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 
-PanelWindow {
+NotificationWindow {
     id: popups
 
-    readonly property int hiddenCount: Math.max(0, NotificationService.popupCount - NotificationService.popupLimit)
+    readonly property int hiddenCount: Math.max(0, NotificationService.popupCount - Config.popupLimit)
 
-    screen: {
-        const name = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "";
-        for (let i = 0; i < Quickshell.screens.length; i++)
-            if (Quickshell.screens[i].name === name)
-                return Quickshell.screens[i];
-        return Quickshell.screens[0];
-    }
-
-    anchors {
-        top: true
-        right: true
-    }
-    margins {
-        top: NotificationService.popupTopOffset
-        right: NotificationService.popupGap
-    }
-    implicitWidth: NotificationService.popupWidth
     implicitHeight: stack.implicitHeight
-    color: "transparent"
-    exclusiveZone: 0
     visible: NotificationService.popupCount > 0 && !NotificationService.historyOpen
 
-    WlrLayershell.namespace: "quickshell:notifications"
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: Config.notificationNamespace + "s"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     Column {
         id: stack
 
         width: parent.width
-        spacing: NotificationService.popupGap
+        spacing: Theme.popupGap
 
         Repeater {
             model: NotificationService.server.trackedNotifications
@@ -50,7 +28,7 @@ PanelWindow {
                 required property int index
 
                 notification: modelData
-                visible: index < NotificationService.popupLimit
+                visible: index < Config.popupLimit
 
                 onActivated: NotificationService.activate(card.notification)
                 onDismissed: card.notification.dismiss()
@@ -65,14 +43,12 @@ PanelWindow {
             }
         }
 
-        Text {
+        AppText {
             visible: popups.hiddenCount > 0
             width: parent.width
             horizontalAlignment: Text.AlignRight
             text: "ещё " + popups.hiddenCount
-            color: "#9ca3af"
-            font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 12
+            color: Theme.mutedText
         }
     }
 }

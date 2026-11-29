@@ -6,7 +6,6 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
-import Quickshell.Wayland
 import Quickshell.Networking
 import Quickshell.Bluetooth
 
@@ -70,6 +69,9 @@ PanelWindow {
     }
 
     property var workspaceClients: ({})
+    property var monitorTitles: ({})
+    readonly property var hyprMonitor: Hyprland.monitorFor(bar.screen)
+    readonly property int monitorId: hyprMonitor ? hyprMonitor.id : -1
 
     Process {
         id: clientsProcess
@@ -80,15 +82,23 @@ PanelWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 const byWorkspace = {};
+                const lastActive = {};
                 for (const client of JSON.parse(this.text)) {
                     if (!client.mapped || client.workspace.id < 0)
                         continue;
                     const list = byWorkspace[client.workspace.id] || (byWorkspace[client.workspace.id] = []);
                     list.push({ appId: client.class, x: client.at[0], y: client.at[1] });
+                    const last = lastActive[client.monitor];
+                    if (!last || client.focusHistoryID < last.focusHistoryID)
+                        lastActive[client.monitor] = client;
                 }
                 for (const id in byWorkspace)
                     byWorkspace[id].sort((a, b) => a.x - b.x || a.y - b.y);
                 bar.workspaceClients = byWorkspace;
+                const titles = {};
+                for (const id in lastActive)
+                    titles[id] = lastActive[id].title;
+                bar.monitorTitles = titles;
             }
         }
     }
@@ -334,7 +344,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 leftPadding: 0
                 rightPadding: 0
-                text: ToplevelManager.activeToplevel ? ToplevelManager.activeToplevel.title : ""
+                text: bar.monitorTitles[bar.monitorId] || ""
                 accent: "#c9d1d9"
             }
         }
@@ -493,6 +503,15 @@ PanelWindow {
             Module {
                 text: bar.battery2 && bar.battery2.percentage > 0 ? Math.round(bar.battery2.percentage * 100) + "%" : ""
                 accent: "#86efac"
+            }
+
+            Module {
+                readonly property string glyph: NotificationService.dnd ? "\uf1f6" : "\uf0f3"
+
+                text: glyph + (NotificationService.unread > 0 ? " " + NotificationService.unread : "")
+                accent: NotificationService.dnd ? "#7d8596" : "#e6edf7"
+                onClicked: NotificationService.toggleHistory(bar.screen)
+                onRightClicked: NotificationService.toggleDnd()
             }
 
             Module {

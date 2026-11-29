@@ -105,7 +105,6 @@
       hyprshot
       libnotify
       wl-clipboard
-      mako # or dunst
       rofi
       awww
       quickshell
@@ -149,10 +148,6 @@
           file_manager = "${pkgs.nemo-with-extensions}/bin/nemo";
         };
       };
-    };
-
-    services.mako = {
-      enable = true;
     };
 
     services.mpd = {
@@ -207,8 +202,6 @@
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/hypr";
     home.file.".config/quickshell".source =
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/quickshell";
-    home.file.".config/mako".source =
-      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/mako";
     home.file.".config/rofi".source =
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix/dotfiles/rofi";
     home.file.".config/nvim".source =

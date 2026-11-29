@@ -1,0 +1,8 @@
+singleton NotificationService 1.0 NotificationService.qml
+Bar 1.0 Bar.qml
+FadeClip 1.0 FadeClip.qml
+Module 1.0 Module.qml
+NotificationCard 1.0 NotificationCard.qml
+NotificationHistory 1.0 NotificationHistory.qml
+NotificationPopups 1.0 NotificationPopups.qml
+PollCommand 1.0 PollCommand.qml

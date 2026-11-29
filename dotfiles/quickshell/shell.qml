@@ -11,4 +11,8 @@ ShellRoot {
 
         delegate: Bar {}
     }
+
+    NotificationPopups {}
+
+    NotificationHistory {}
 }

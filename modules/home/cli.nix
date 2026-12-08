@@ -162,6 +162,7 @@
         p.meson
         p.query
         p.http
+        p.doxygen
       ]))
     ];
   };

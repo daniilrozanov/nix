@@ -17,6 +17,8 @@
       telegram-desktop
       libreoffice
       alacritty
+      handy
+      rssguard
 
       # Graphic viewers
       imv
@@ -99,12 +101,14 @@
 
       # AI
       opencode-desktop
-      handy
+      codex
+      pi-acp
 
       # WM
       hyprshot
       libnotify
       wl-clipboard
+      wtype
       rofi
       awww
       quickshell

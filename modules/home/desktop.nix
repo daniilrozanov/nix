@@ -4,6 +4,24 @@
   pkgs,
   ...
 }:
+let
+  translationModel = pkgs.fetchurl {
+    name = "Qwen3-4B-Instruct-2507-Q4_K_M.gguf";
+    url = "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf";
+    hash = "sha256-NgWAO5gstkrq1E9sGyrjbjrNtB2ORsipTGUzvExn5Zc=";
+  };
+  translationSetup = pkgs.writeShellApplication {
+    name = "handy-translation-setup";
+    runtimeInputs = [
+      pkgs.handy
+      pkgs.python3
+      pkgs.procps
+    ];
+    text = ''
+      python3 ${../../dotfiles/handy/configure.py} ${../../dotfiles/handy/settings.json}
+    '';
+  };
+in
 {
   options.desktop.enable = lib.mkEnableOption "Enable desktop environment";
 
@@ -18,6 +36,8 @@
       libreoffice
       alacritty
       handy
+      llama-cpp
+      translationSetup
       rssguard
 
       # Graphic viewers
@@ -163,6 +183,46 @@
     };
 
     services.ssh-agent.enable = true;
+
+    home.activation.handyTranslation = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      # Hacky method crafted by an AI: merge declarative preferences into Handy's mutable settings.
+      run ${translationSetup}/bin/handy-translation-setup
+    '';
+
+    systemd.user.services.handy-translation = {
+      Unit = {
+        Description = "Local English translation for Handy (llama.cpp)";
+      };
+      Service = {
+        ExecStart = lib.escapeShellArgs [
+          "${pkgs.llama-cpp}/bin/llama-server"
+          "--model"
+          "${translationModel}"
+          "--alias"
+          "handy-english"
+          "--host"
+          "127.0.0.1"
+          "--port"
+          "11434"
+          "--ctx-size"
+          "4096"
+          "--parallel"
+          "1"
+          "--n-gpu-layers"
+          "0"
+          "--temp"
+          "0"
+          "--reasoning"
+          "off"
+          "--sleep-idle-seconds"
+          "600"
+          "--no-webui"
+        ];
+        Restart = "on-failure";
+        RestartSec = 3;
+      };
+      Install.WantedBy = [ "default.target" ];
+    };
 
     services.gpg-agent = {
       enable = true;

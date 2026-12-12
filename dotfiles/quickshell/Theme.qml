@@ -33,6 +33,7 @@ Singleton {
     readonly property int moduleSpacing: 6
     readonly property int modulePadding: 6
     readonly property int titleSpacing: 50
+    readonly property int mediaTitleMaxWidth: 340
     readonly property int iconSize: 20
     readonly property int iconBadgeOverhang: 5
     readonly property int smallSpacing: 4

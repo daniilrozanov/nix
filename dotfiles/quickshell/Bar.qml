@@ -189,11 +189,18 @@ PanelWindow {
                     onScrolled: delta => MediaService.cyclePlayer(delta)
                 }
 
-                Module {
-                    text: MediaService.title
-                    accent: Theme.secondaryText
-                    onClicked: MediaService.togglePlaying()
-                    onScrolled: delta => MediaService.cyclePlayer(delta)
+                FadeClip {
+                    width: Math.min(contentWidth, Theme.mediaTitleMaxWidth)
+                    height: parent.height
+                    visible: MediaService.title !== ""
+                    fadeWidth: Theme.titleSpacing * 1.5
+
+                    Module {
+                        text: MediaService.title
+                        accent: Theme.secondaryText
+                        onClicked: MediaService.togglePlaying()
+                        onScrolled: delta => MediaService.cyclePlayer(delta)
+                    }
                 }
             }
 

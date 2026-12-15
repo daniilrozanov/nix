@@ -61,7 +61,7 @@
       vim
       wget
       killall
-      pipewire.jack # TODO: make enable when pipewire.jack.enable = true and remove
+      pipewire.jack # provides pw-jack for running JACK apps
 
       keyd # maybe move
 
@@ -129,7 +129,6 @@
     security.rtkit.enable = true;
     services.pipewire = {
       enable = true;
-      jack.enable = true;
       pulse.enable = true;
       alsa.enable = true;
       alsa.support32Bit = true;

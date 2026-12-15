@@ -122,6 +122,7 @@
       telescope-fzf-native-nvim
       telescope-ui-select-nvim
       diffview-nvim
+      diffs-nvim
       neogit
       render-markdown-nvim
       orgmode

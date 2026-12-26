@@ -6,9 +6,9 @@
 }:
 let
   translationModel = pkgs.fetchurl {
-    name = "Qwen3-4B-Instruct-2507-Q4_K_M.gguf";
-    url = "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf";
-    hash = "sha256-NgWAO5gstkrq1E9sGyrjbjrNtB2ORsipTGUzvExn5Zc=";
+    name = "Qwen3-1.7B-Q4_K_M.gguf";
+    url = "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/d7f544eead698dbd1f15126ef60b45a1e1933222/Qwen3-1.7B-Q4_K_M.gguf";
+    hash = "sha256-sTmUnFvXSTetjtjIzz2f+x6ZyGbIIyBNxCwNkfoYGJc=";
   };
   translationSetup = pkgs.writeShellApplication {
     name = "handy-translation-setup";
@@ -196,6 +196,8 @@ in
     systemd.user.services.handy-translation = {
       Unit = {
         Description = "Local English translation for Handy (llama.cpp)";
+        StartLimitIntervalSec = 60;
+        StartLimitBurst = 3;
       };
       Service = {
         ExecStart = lib.escapeShellArgs [
@@ -213,6 +215,18 @@ in
           "--parallel"
           "1"
           "--n-gpu-layers"
+          "0"
+          # Keep weights file-backed so the kernel can reclaim them while Handy is loaded.
+          "--load-mode"
+          "mmap"
+          "--no-repack"
+          "--ubatch-size"
+          "128"
+          "--cache-type-k"
+          "q8_0"
+          "--cache-type-v"
+          "q8_0"
+          "--cache-ram"
           "0"
           "--temp"
           "0"
